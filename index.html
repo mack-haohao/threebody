@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0"></script>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="rule.css" />
+    <title>LOGIN | TRISOLARIS</title>
+  </head>
+  <body
+    style="
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      background: var(--bg-void);
+    "
+  >
+    <div id="mouseLight"></div>
+    <div class="scanline"></div>
+    <div id="starfield"></div>
+    <div
+      style="
+        position: fixed;
+        top: 20%;
+        left: 30%;
+        width: 400px;
+        height: 400px;
+        background: radial-gradient(
+          circle,
+          rgba(88, 166, 255, 0.04),
+          transparent 70%
+        );
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 0;
+        animation: blobFloat 8s ease-in-out infinite;
+      "
+    ></div>
+    <div
+      style="
+        position: fixed;
+        bottom: 20%;
+        right: 25%;
+        width: 300px;
+        height: 300px;
+        background: radial-gradient(
+          circle,
+          rgba(63, 185, 80, 0.04),
+          transparent 70%
+        );
+        border-radius: 50%;
+        pointer-events: none;
+        z-index: 0;
+        animation: blobFloat 11s ease-in-out infinite reverse;
+      "
+    ></div>
+    <style>
+      @keyframes blobFloat {
+        0%,
+        100% {
+          transform: translateY(0) scale(1);
+        }
+        50% {
+          transform: translateY(-30px) scale(1.05);
+        }
+      }
+    </style>
+
+    <div class="login-container">
+      <div class="login-logo">
+        <svg viewBox="0 0 52 52" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle
+            cx="26"
+            cy="26"
+            r="24"
+            stroke="rgba(88,166,255,0.3)"
+            stroke-width="1"
+          />
+          <circle
+            cx="26"
+            cy="26"
+            r="16"
+            stroke="rgba(88,166,255,0.2)"
+            stroke-width="1"
+            stroke-dasharray="4 4"
+          />
+          <circle cx="26" cy="10" r="3.5" fill="#ff6b35" opacity="0.9" />
+          <circle cx="38" cy="33" r="2.8" fill="#ffaa00" opacity="0.9" />
+          <circle cx="14" cy="33" r="2.2" fill="#ffffff" opacity="0.9" />
+          <circle cx="26" cy="26" r="2" fill="#58a6ff" />
+          <line
+            x1="26"
+            y1="13"
+            x2="26"
+            y2="24"
+            stroke="rgba(88,166,255,0.2)"
+            stroke-width="0.5"
+          />
+          <line
+            x1="35.5"
+            y1="31"
+            x2="27.5"
+            y2="27"
+            stroke="rgba(88,166,255,0.2)"
+            stroke-width="0.5"
+          />
+          <line
+            x1="16.5"
+            y1="31"
+            x2="24.5"
+            y2="27"
+            stroke="rgba(88,166,255,0.2)"
+            stroke-width="0.5"
+          />
+        </svg>
+      </div>
+
+      <div class="login-card" id="loginCard">
+        <div class="login-title">
+          TRISOLARIS
+          <span
+            style="
+              font-size: 10px;
+              color: var(--text-muted);
+              letter-spacing: 0.1em;
+            "
+            >(三体)</span
+          >
+        </div>
+        <div class="login-subtitle">
+          STELLAR CIVILIZATION SYSTEM · AUTH GATEWAY
+          <span style="opacity: 0.5">(恒星文明系统·认证入口)</span>
+        </div>
+
+        <div class="tab-row">
+          <button class="tab-btn active" id="tabLogin">
+            LOGIN <span style="opacity: 0.5; font-size: 8px">(登录)</span>
+          </button>
+          <button class="tab-btn" id="tabReg">
+            REGISTER <span style="opacity: 0.5; font-size: 8px">(注册)</span>
+          </button>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 0">
+          <div class="input-group">
+            <label class="input-label"
+              >USERNAME
+              <span style="color: var(--text-muted); font-size: 8px"
+                >(用户名)</span
+              ></label
+            >
+            <input
+              type="text"
+              id="user"
+              placeholder="ENTER_IDENTIFIER"
+              required
+              autocomplete="off"
+            />
+            <span class="input-icon">⌥</span>
+          </div>
+          <div
+            id="passwordField"
+            class="input-group"
+            style="
+              overflow: hidden;
+              max-height: 0;
+              transition:
+                max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                opacity 0.3s ease;
+              opacity: 0;
+            "
+          >
+            <label class="input-label"
+              >ACCESS CODE
+              <span style="color: var(--text-muted); font-size: 8px"
+                >(访问密码)</span
+              ></label
+            >
+            <input type="password" id="pass" placeholder="••••••••" />
+            <span class="input-icon">⌘</span>
+          </div>
+          <div
+            id="confirmField"
+            class="input-group"
+            style="
+              overflow: hidden;
+              max-height: 0;
+              transition:
+                max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+                opacity 0.3s ease;
+              opacity: 0;
+            "
+          >
+            <label class="input-label"
+              >CONFIRM CODE
+              <span style="color: var(--text-muted); font-size: 8px"
+                >(确认密码)</span
+              ></label
+            >
+            <input type="password" id="passConfirm" placeholder="••••••••" />
+            <span class="input-icon">⌘</span>
+          </div>
+        </div>
+
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 10px 0 16px;
+            padding: 8px 10px;
+            background: rgba(63, 185, 80, 0.05);
+            border: 1px solid rgba(63, 185, 80, 0.12);
+            border-radius: 6px;
+          "
+        >
+          <span class="status-dot" id="statusDot"></span>
+          <span
+            style="
+              font-size: 9px;
+              color: var(--text-muted);
+              letter-spacing: 0.1em;
+            "
+            id="statusMsg"
+            >SYSTEM_ONLINE · TRISOLARAN_FLEET_DETECTED
+            <span style="opacity: 0.5">(系统在线·三体舰队已侦测)</span></span
+          >
+        </div>
+
+        <button
+          class="btn-layered primary"
+          id="enterBtn"
+          style="
+            width: 100%;
+            padding: 11px;
+            font-size: 12px;
+            letter-spacing: 0.15em;
+          "
+        >
+          ENTER SYSTEM ›
+          <span style="opacity: 0.7; font-size: 9px">(进入系统)</span>
+        </button>
+
+        <div
+          style="
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border-muted);
+            font-size: 9px;
+            color: var(--text-muted);
+            letter-spacing: 0.08em;
+            display: flex;
+            justify-content: space-between;
+          "
+        >
+          <span
+            >CONN: <span style="color: var(--accent-green)">ENCRYPTED</span>
+            <span style="opacity: 0.4">(加密)</span></span
+          >
+          <span
+            >EPOCH:
+            <span id="epochCounter" style="color: var(--accent-blue)"
+              >—</span
+            ></span
+          >
+          <span
+            >CIV_DB: <span style="color: var(--accent-green)">ONLINE</span>
+            <span style="opacity: 0.4">(在线)</span></span
+          >
+        </div>
+      </div>
+
+      <div class="login-footer">
+        TRISOLARIS STELLAR SIM · UNAUTHORIZED ACCESS PROHIBITED
+        <span style="opacity: 0.5">(三体星系·禁止未授权访问)</span><br />
+        <span style="color: rgba(88, 166, 255, 0.3)"
+          >░░░░░Mack_haohao 2026.3.7 (C)░░░░░</span
+        >
+      </div>
+    </div>
+
+    <script>
+      // ================================================================
+      // TRISOLARIS · AUTH GATEWAY  v5.0
+      // Clean rewrite — single Supabase instance via window namespace
+      // ================================================================
+
+      // ── SUPABASE ─────────────────────────────────────────────────────
+      // Stored on window so multiple script tags never conflict
+      // 兼容 window.supabase 和全局 supabase 两种 CDN 暴露方式
+      (function() {
+        if (window._sb) return;
+        var lib = window.supabase || (typeof supabase !== 'undefined' ? supabase : null);
+        if (!lib || !lib.createClient) { console.error('Supabase CDN 加载失败'); return; }
+        try {
+          window._sb = lib.createClient(
+            'https://pfxpftfspomcqzfgfsav.supabase.co',
+            'sb_publishable_gfzYslRSXdaUt3L3WlJVCA_Sqt60XUN'
+          );
+        } catch(e) {
+          console.error('Supabase 初始化失败:', e.message);
+        }
+      })();
+
+      // ── STARFIELD ────────────────────────────────────────────────────
+      const sf = document.getElementById("starfield");
+      for (let i = 0; i < 80; i++) {
+        const s = document.createElement("div");
+        s.className = "star";
+        const size = Math.random() * 1.5 + 0.3;
+        s.style.cssText = `width:${size}px;height:${size}px;left:${Math.random()*100}%;top:${Math.random()*100}%;--opacity:${(Math.random()*0.4+0.1).toFixed(2)};--dur:${(Math.random()*4+2).toFixed(1)}s;--delay:-${(Math.random()*6).toFixed(1)}s;`;
+        sf.appendChild(s);
+      }
+
+      // ── CURSOR GLOW ──────────────────────────────────────────────────
+      const ml = document.getElementById("mouseLight");
+      let tx = innerWidth / 2, ty = innerHeight / 2, cx = tx, cy = ty;
+      (function glow() {
+        cx += (tx - cx) * 0.06;
+        cy += (ty - cy) * 0.06;
+        ml.style.left = cx + "px";
+        ml.style.top  = cy + "px";
+        requestAnimationFrame(glow);
+      })();
+      document.addEventListener("mousemove", e => { tx = e.clientX; ty = e.clientY; });
+
+      // ── EPOCH COUNTER ────────────────────────────────────────────────
+      let ep = 0;
+      setInterval(() => {
+        document.getElementById("epochCounter").innerText = "A.C. " + (++ep);
+      }, 1200);
+
+      // ── AUTH MODE  ('L' = login | 'R' = register) ────────────────────
+      let mode = "L";
+
+      function setMode(m) {
+        mode = m;
+        document.getElementById("tabLogin").className = "tab-btn" + (m === "L" ? " active" : "");
+        document.getElementById("tabReg").className   = "tab-btn" + (m === "R" ? " active" : "");
+        const pf = document.getElementById("passwordField");
+        const cf = document.getElementById("confirmField");
+        pf.style.maxHeight = "100px";
+        pf.style.opacity   = "1";
+        if (m === "R") {
+          cf.style.maxHeight = "100px";
+          cf.style.opacity   = "1";
+          setStatus('NEW_IDENTITY_PROTOCOL · FILL_ALL_FIELDS <span style="opacity:0.5">(新身份协议·填写所有字段)</span>', true);
+        } else {
+          cf.style.maxHeight = "0";
+          cf.style.opacity   = "0";
+          setStatus('SYSTEM_ONLINE · TRISOLARAN_FLEET_DETECTED <span style="opacity:0.5">(系统在线·三体舰队已侦测)</span>', true);
+        }
+      }
+      window.setMode = setMode;
+
+      // ── STATUS BAR ───────────────────────────────────────────────────
+      function setStatus(msg, ok) {
+        const dot = document.getElementById("statusDot");
+        dot.style.background  = ok ? "var(--accent-green)" : "var(--accent-red)";
+        dot.style.boxShadow   = ok ? "0 0 6px rgba(63,185,80,0.8)" : "0 0 6px rgba(248,81,73,0.8)";
+        document.getElementById("statusMsg").innerHTML = msg;
+      }
+
+      // ── INPUT ERROR FLASH ────────────────────────────────────────────
+      function flashError(id) {
+        const el = document.getElementById(id);
+        el.style.borderColor = "var(--accent-red)";
+        el.style.boxShadow   = "0 0 0 3px rgba(248,81,73,0.15)";
+        setTimeout(() => { el.style.borderColor = ""; el.style.boxShadow = ""; }, 1200);
+      }
+
+      // ── RIPPLE ───────────────────────────────────────────────────────
+      document.querySelectorAll(".btn-layered,.tab-btn").forEach(btn => {
+        btn.addEventListener("click", function(e) {
+          const r    = document.createElement("span");
+          r.className = "ripple";
+          const rect = this.getBoundingClientRect();
+          const size = Math.max(rect.width, rect.height);
+          r.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX-rect.left-size/2}px;top:${e.clientY-rect.top-size/2}px;`;
+          this.appendChild(r);
+          setTimeout(() => r.remove(), 500);
+        });
+      });
+
+      // ── MAIN AUTH HANDLER ────────────────────────────────────────────
+      async function enter() {
+        const u = document.getElementById("user").value.trim();
+        const p = document.getElementById("pass").value;
+        const btn = document.getElementById("enterBtn");
+
+        if (!u) { flashError("user"); setStatus("ERR: USERNAME_REQUIRED (用户名不能为空)", false); return; }
+        if (!p) { flashError("pass"); setStatus("ERR: PASSWORD_REQUIRED (密码不能为空)", false); return; }
+
+        btn.disabled = true;
+
+        // ── REGISTER FLOW ─────────────────────────────────────────────
+        if (mode === "R") {
+          const pc = document.getElementById("passConfirm").value;
+          if (p !== pc) {
+            btn.disabled = false;
+            flashError("passConfirm");
+            setStatus("ERR: PASSWORD_MISMATCH (两次密码不一致)", false);
+            return;
+          }
+
+          setStatus('CONTACTING_SERVER · CREATING_IDENTITY <span style="opacity:0.5">(连接服务器·创建身份)</span>', true);
+
+          const { data: signUpData, error: signUpError } = await window._sb.auth.signUp({
+            email: u + "@threebody.local",
+            password: p,
+            options: { data: { username: u } }
+          });
+
+          if (signUpError) {
+            btn.disabled = false;
+            setStatus("ERR: " + signUpError.message, false);
+            return;
+          }
+
+          if (signUpData.user) {
+            setStatus('REGISTERING_PROFILE · WRITING_ARCHIVE <span style="opacity:0.5">(写入档案库·注册身份)</span>', true);
+            const { error: profileError } = await window._sb.from("user_profiles").insert([{
+              id: signUpData.user.id,
+              username: u,
+              civ: 1,
+              tech_inheritance: 0,
+              civ_generation: 1,
+              save_data: null,
+              collapse_toast_shown: false
+            }]);
+            if (profileError) console.error("Profile insert failed:", profileError);
+          }
+
+          btn.disabled = false;
+          setStatus('IDENTITY_CONFIRMED · PLEASE_LOGIN <span style="opacity:0.5">(身份确认·请登录)</span>', true);
+          setTimeout(() => setMode("L"), 900);
+          return;
+        }
+
+        // ── LOGIN FLOW ────────────────────────────────────────────────
+        setStatus('AUTHENTICATING · VERIFYING_SIGNAL <span style="opacity:0.5">(验证中·信号核查)</span>', true);
+
+        const { data: signInData, error: signInError } = await window._sb.auth.signInWithPassword({
+          email: u + "@threebody.local",
+          password: p
+        });
+
+        if (signInError) {
+          btn.disabled = false;
+          setStatus("ERR: " + signInError.message, false);
+          return;
+        }
+
+        setStatus('FETCHING_PROFILE · LOADING_ARCHIVE <span style="opacity:0.5">(拉取档案·读取数据)</span>', true);
+
+        const { data: profile } = await window._sb
+          .from("user_profiles")
+          .select("*")
+          .eq("id", signInData.user.id)
+          .single();
+
+        // Write session for main.html to consume
+        localStorage.setItem("threebody_session", JSON.stringify({
+          userId:             signInData.user.id,
+          username:           u,
+          civ:                profile?.civ            || 1,
+          techInheritance:    profile?.tech_inheritance || 0,
+          civGeneration:      profile?.civ_generation  || 1,
+          collapseToastShown: profile?.collapse_toast_shown || false,
+          isLoggedIn:         true
+        }));
+
+        // Pre-load cloud save into localStorage if available
+        if (profile?.save_data) {
+          localStorage.setItem("threebody_save", JSON.stringify(profile.save_data));
+        } else {
+          localStorage.removeItem("threebody_save");
+        }
+
+        setStatus('AUTH_SUCCESS · ENTERING <span style="opacity:0.5">(认证成功·进入中)</span>', true);
+        document.body.classList.add("fade-out");
+        setTimeout(() => { window.location.href = "main.html"; }, 700);
+      }
+      window.enter = enter;
+
+      // ── EVENT LISTENERS ───────────────────────────────────────────────
+      document.getElementById("tabLogin").addEventListener("click", () => setMode("L"));
+      document.getElementById("tabReg").addEventListener("click",   () => setMode("R"));
+      document.getElementById("enterBtn").addEventListener("click",  enter);
+      document.addEventListener("keydown", e => { if (e.key === "Enter") enter(); });
+
+      // ── INIT ─────────────────────────────────────────────────────────
+      setMode("L");
+    </script>
+  </body>
+</html>

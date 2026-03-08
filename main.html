@@ -1,0 +1,816 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.50.0"></script>
+    <meta charset="UTF-8" />
+    <link rel="stylesheet" href="rule.css" />
+    <title>TRISOLARIS SYSTEM (三体系统)</title>
+    <style>
+      .fp-expanded {
+        position: fixed !important;
+        bottom: 50% !important;
+        right: 50% !important;
+        transform: translate(50%, 50%) !important;
+        width: 33vw !important;
+        height: calc(33vw * 120 / 220) !important;
+        z-index: 999 !important;
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
+      }
+      .panel-fp {
+        cursor: pointer;
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .bar-actual {
+        z-index: 0 !important;
+      }
+      .bar-theory {
+        z-index: 1 !important;
+      }
+      .bar-fluct {
+        z-index: 2 !important;
+      }
+      .era-badge {
+        display: inline-block;
+        padding: 2px 8px;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.15em;
+        transition: all 0.4s ease;
+      }
+      .era-stable {
+        background: rgba(63, 185, 80, 0.15);
+        color: var(--accent-green);
+        border: 1px solid rgba(63, 185, 80, 0.3);
+      }
+      .era-chaos {
+        background: rgba(248, 81, 73, 0.15);
+        color: var(--accent-red);
+        border: 1px solid rgba(248, 81, 73, 0.3);
+        animation: eraPulse 1.5s ease-in-out infinite;
+      }
+      @keyframes eraPulse {
+        0%,
+        100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.6;
+        }
+      }
+      .pop-bar-wrap {
+        height: 6px;
+        background: rgba(255, 255, 255, 0.06);
+        border-radius: 3px;
+        overflow: hidden;
+        margin-top: 4px;
+      }
+      .pop-bar {
+        height: 100%;
+        background: linear-gradient(90deg, var(--accent-green), #58d68d);
+        border-radius: 3px;
+        transition:
+          width 0.8s ease,
+          background 0.5s ease;
+      }
+      .timeline-track {
+        position: relative;
+        height: 90px;
+        overflow: hidden;
+      }
+      .timeline-line {
+        position: absolute;
+        top: 36px;
+        left: 0;
+        right: 0;
+        height: 1px;
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(88, 166, 255, 0.2) 20%,
+          rgba(88, 166, 255, 0.2) 80%,
+          transparent
+        );
+      }
+      #timeline {
+        position: absolute;
+        top: 0;
+        right: 0;
+        height: 100%;
+        width: 100%;
+      }
+      .year-node {
+        position: absolute;
+        right: 0;
+        width: 88px;
+        font-size: 8px;
+        color: var(--text-secondary);
+        letter-spacing: 0.04em;
+        transition:
+          right 0.7s cubic-bezier(0.4, 0, 0.2, 1),
+          opacity 0.5s ease;
+      }
+      .year-node.above {
+        top: 2px;
+      }
+      .year-node.below {
+        top: 46px;
+      }
+      .node-dot {
+        width: 7px;
+        height: 7px;
+        background: var(--text-muted);
+        border-radius: 50%;
+        border: 1.5px solid var(--bg-canvas);
+        display: inline-block;
+        vertical-align: middle;
+        margin-right: 3px;
+      }
+      .year-node.above::after {
+        content: "";
+        display: block;
+        width: 1px;
+        height: 16px;
+        background: rgba(88, 166, 255, 0.15);
+        margin-left: 3px;
+      }
+      .year-node.below::before {
+        content: "";
+        display: block;
+        width: 1px;
+        height: 10px;
+        background: rgba(88, 166, 255, 0.15);
+        margin-left: 3px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="toast-container"></div>
+    <div id="mouseLight"></div>
+    <div class="scanline"></div>
+
+    <!-- LEFT PANEL -->
+    <div
+      class="panel-left"
+      style="
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        width: 300px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      "
+    >
+      <!-- Identity Header -->
+      <div class="glass-panel" style="padding: 12px 16px">
+        <div
+          style="
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+          "
+        >
+          <div style="display: flex; align-items: center; gap: 10px">
+            <div
+              style="
+                width: 32px;
+                height: 32px;
+                border-radius: 50%;
+                border: 1.5px solid rgba(88, 166, 255, 0.4);
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background: radial-gradient(
+                  circle,
+                  rgba(88, 166, 255, 0.15),
+                  transparent
+                );
+                font-size: 13px;
+                font-family: &quot;Rajdhani&quot;, sans-serif;
+                font-weight: 700;
+                color: var(--accent-blue);
+              "
+              id="avatarChar"
+            >
+              ?
+            </div>
+            <div>
+              <div
+                style="
+                  font-size: 11px;
+                  font-weight: 600;
+                  letter-spacing: 0.1em;
+                  color: var(--text-primary);
+                "
+                id="usernameDisplay"
+              >
+                OBSERVER
+              </div>
+              <div
+                style="
+                  font-size: 9px;
+                  color: var(--text-muted);
+                  letter-spacing: 0.08em;
+                "
+              >
+                CIVILIZATION COMMANDER
+                <span style="opacity: 0.5">(文明指挥官)</span>
+              </div>
+            </div>
+          </div>
+          <div style="text-align: right">
+            <div style="font-size: 9px; color: var(--text-muted)">
+              CIV_LEVEL <span style="opacity: 0.5">(文明等级)</span>
+            </div>
+            <div
+              class="value-highlight"
+              id="civDisplay"
+              style="
+                font-size: 16px;
+                font-family: &quot;Rajdhani&quot;, sans-serif;
+              "
+            >
+              —
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stats Panel -->
+      <div class="glass-panel">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+          "
+        >
+          <span class="label-mono"
+            >POPULATION_STATUS
+            <span style="opacity: 0.5; font-size: 8px">(人口状态)</span></span
+          >
+          <span class="value-green" id="popDisplay">100%</span>
+        </div>
+
+        <div class="pop-bar-wrap" style="margin-bottom: 10px">
+          <div class="pop-bar" id="popBar" style="width: 100%"></div>
+        </div>
+
+        <div style="display: flex; gap: 8px; margin-bottom: 10px">
+          <div
+            style="
+              flex: 1;
+              background: rgba(255, 255, 255, 0.03);
+              border: 1px solid var(--border-muted);
+              border-radius: 4px;
+              padding: 5px 8px;
+            "
+          >
+            <div
+              style="
+                font-size: 8px;
+                color: var(--text-muted);
+                margin-bottom: 2px;
+              "
+            >
+              TEMP <span style="opacity: 0.5">(温度)</span>
+            </div>
+            <div
+              style="font-size: 10px; color: var(--accent-orange)"
+              id="tempDisplay"
+            >
+              —°K
+            </div>
+          </div>
+          <div
+            style="
+              flex: 1;
+              background: rgba(255, 255, 255, 0.03);
+              border: 1px solid var(--border-muted);
+              border-radius: 4px;
+              padding: 5px 8px;
+            "
+          >
+            <div
+              style="
+                font-size: 8px;
+                color: var(--text-muted);
+                margin-bottom: 2px;
+              "
+            >
+              RADIATION <span style="opacity: 0.5">(辐射)</span>
+            </div>
+            <div
+              style="font-size: 10px; color: var(--accent-red)"
+              id="radDisplay"
+            >
+              —
+            </div>
+          </div>
+          <div
+            style="
+              flex: 1;
+              background: rgba(255, 255, 255, 0.03);
+              border: 1px solid var(--border-muted);
+              border-radius: 4px;
+              padding: 5px 8px;
+            "
+          >
+            <div
+              style="
+                font-size: 8px;
+                color: var(--text-muted);
+                margin-bottom: 2px;
+              "
+            >
+              TIDAL <span style="opacity: 0.5">(潮汐力)</span>
+            </div>
+            <div
+              style="font-size: 10px; color: var(--accent-blue)"
+              id="tidalDisplay"
+            >
+              —
+            </div>
+          </div>
+          <div
+            style="
+              flex: 1;
+              background: rgba(255, 255, 255, 0.03);
+              border: 1px solid var(--border-muted);
+              border-radius: 4px;
+              padding: 5px 8px;
+            "
+          >
+            <div
+              style="
+                font-size: 8px;
+                color: var(--text-muted);
+                margin-bottom: 2px;
+              "
+            >
+              ATMOS <span style="opacity: 0.5">(大气层)</span>
+            </div>
+            <div
+              style="font-size: 10px; color: var(--accent-green)"
+              id="atmDisplay"
+            >
+              —
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 8px">
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              margin-bottom: 5px;
+            "
+          >
+            <span
+              style="
+                font-size: 9px;
+                color: var(--text-muted);
+                letter-spacing: 0.1em;
+              "
+              >DEHYDRATION_LEVEL
+              <span style="opacity: 0.5">(脱水程度)</span></span
+            >
+            <span
+              style="font-size: 9px; color: rgba(120, 130, 140, 0.9)"
+              id="theoryPct"
+              >0% / 100%</span
+            >
+          </div>
+          <div class="progress-container">
+            <div id="barActual" class="bar-actual" style="width: 0%"></div>
+            <div id="barFluct" class="bar-fluct" style="width: 0%"></div>
+            <div id="barTheory" class="bar-theory" style="width: 0%"></div>
+          </div>
+        </div>
+        <div
+          style="
+            font-size: 9px;
+            color: var(--text-muted);
+            letter-spacing: 0.06em;
+          "
+        >
+          <span style="color: #3fb950">■</span> THEORY
+          <span style="opacity: 0.5">(命令)</span> &nbsp;
+          <span style="color: #58a6ff">■</span> FLUCT
+          <span style="opacity: 0.5">(社会波动)</span> &nbsp;
+          <span style="color: #555">■</span> ACTUAL
+          <span style="opacity: 0.5">(实际)</span>
+        </div>
+
+        <div class="panel-divider"></div>
+
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+          "
+        >
+          <div>
+            <div class="label-mono" style="margin-bottom: 4px">
+              ERA_STATUS <span style="opacity: 0.5">(纪元状态)</span>
+            </div>
+            <span class="era-badge era-stable" id="eraBadge"
+              >STABLE ERA (恒纪元)</span
+            >
+          </div>
+          <div style="text-align: right">
+            <div class="label-mono" style="margin-bottom: 3px">
+              EVO_TIER <span style="opacity: 0.5">(进化层级)</span>
+            </div>
+            <div class="value-highlight" id="evoTier">—</div>
+          </div>
+        </div>
+
+        <div
+          style="
+            background: rgba(255, 255, 255, 0.02);
+            border: 1px solid var(--border-muted);
+            border-radius: 6px;
+            padding: 8px;
+            margin-bottom: 8px;
+          "
+        >
+          <div
+            style="
+              font-size: 9px;
+              color: var(--text-muted);
+              margin-bottom: 6px;
+              letter-spacing: 0.1em;
+            "
+          >
+            SOCIAL_MODEL <span style="opacity: 0.5">(社会模型)</span>
+          </div>
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              font-size: 9px;
+            "
+          >
+            <span>RESISTANCE <span style="opacity: 0.5">(社会抵抗)</span></span>
+            <span id="resistanceVal" style="color: var(--accent-blue)">—</span>
+          </div>
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              font-size: 9px;
+              margin-top: 3px;
+            "
+          >
+            <span>ADAPTATION <span style="opacity: 0.5">(环境适应)</span></span>
+            <span id="adaptVal" style="color: var(--accent-green)">—</span>
+          </div>
+          <div
+            style="
+              display: flex;
+              justify-content: space-between;
+              font-size: 9px;
+              margin-top: 3px;
+            "
+          >
+            <span
+              >SOCIAL_FLUCT <span style="opacity: 0.5">(波动系数)</span></span
+            >
+            <span id="fluctVal" style="color: var(--accent-orange)">—</span>
+          </div>
+        </div>
+
+        <div class="timeline-track" style="margin-top: 14px">
+          <div class="timeline-line"></div>
+          <div id="timeline"></div>
+        </div>
+
+        <div
+          style="
+            font-size: 9px;
+            color: var(--text-muted);
+            margin-top: 8px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+          "
+        >
+          <span class="status-dot"></span>
+          SYSTEM_STATUS <span style="opacity: 0.5">(系统状态)</span>:
+          <span
+            id="sysStatus"
+            style="color: var(--accent-green); margin-left: 3px"
+            >NOMINAL (正常)</span
+          >
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div
+      class="panel-right"
+      style="
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      "
+    >
+      <div class="glass-panel" style="padding: 12px 16px">
+        <div style="display: flex; align-items: center; gap: 8px">
+          <button class="btn-layered" onclick="saveGame()" style="flex: 1">
+            <span>⬆ SAVE <span style="opacity: 0.5">(存档)</span></span>
+          </button>
+          <button class="btn-layered" onclick="loadGame()" style="flex: 1">
+            <span>⬇ LOAD <span style="opacity: 0.5">(读档)</span></span>
+          </button>
+          <button
+            class="btn-layered"
+            onclick="goLogin()"
+            style="flex: 1; font-size: 10px"
+          >
+            ✕ EXIT <span style="opacity: 0.5">(退出)</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="glass-panel">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+          "
+        >
+          <span class="label-mono"
+            >FLOW_SPEED <span style="opacity: 0.5">(时间流速)</span></span
+          >
+          <span class="value-highlight" id="speedVal">1.0×</span>
+        </div>
+        <input
+          type="range"
+          id="speedSlider"
+          min="0.1"
+          max="4"
+          step="0.1"
+          value="1"
+          style="width: 100%"
+        />
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            font-size: 8px;
+            color: var(--text-muted);
+            margin-top: 5px;
+          "
+        >
+          <span>0.1×</span
+          ><span>SLOW ──── FAST <span style="opacity: 0.5">(慢──快)</span></span
+          ><span>4.0×</span>
+        </div>
+      </div>
+
+      <div class="glass-panel" style="padding: 12px 16px">
+        <div class="label-mono" style="margin-bottom: 6px">
+          ELAPSED_TIME <span style="opacity: 0.5">(已过时间)</span>
+        </div>
+        <div
+          style="
+            font-family: &quot;Rajdhani&quot;, sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            color: var(--accent-blue);
+            letter-spacing: 0.15em;
+          "
+          id="timeDisplay"
+        >
+          A.C. 0
+        </div>
+        <div style="font-size: 9px; color: var(--text-muted); margin-top: 2px">
+          ANNO CIVILIZATIONIS <span style="opacity: 0.5">(文明纪年)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- BOTTOM PANEL -->
+    <div
+      class="panel-bottom"
+      style="position: absolute; bottom: 20px; left: 20px; width: 280px"
+    >
+      <div class="glass-panel">
+        <div
+          style="
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+          "
+        >
+          <span class="label-mono"
+            >MANUAL_DEHYDRATION
+            <span style="opacity: 0.5">(手动脱水)</span></span
+          >
+          <span style="font-size: 11px">
+            <span style="color: var(--accent-green)" id="deVal">0%</span>
+            <span
+              style="color: var(--text-muted); font-size: 9px; opacity: 0.6"
+            >
+              →
+            </span>
+            <span
+              style="color: rgba(120, 130, 140, 0.9); font-size: 9px"
+              id="deActualVal"
+              >0%</span
+            >
+          </span>
+        </div>
+        <div style="display: flex; gap: 10px; align-items: center">
+          <input
+            type="range"
+            id="deSlider"
+            min="0"
+            max="100"
+            value="0"
+            style="flex: 1"
+          />
+          <button
+            class="btn-layered primary"
+            onclick="updateTarget()"
+            style="padding: 7px 14px; white-space: nowrap"
+          >
+            APPLY <span style="opacity: 0.7; font-size: 8px">(执行)</span>
+          </button>
+        </div>
+        <div style="margin-top: 8px; font-size: 9px; color: var(--text-muted)">
+          ⚠ HIGH DEHYDRATION REDUCES SOCIAL RESISTANCE
+          <span style="opacity: 0.5">(高脱水降低社会抵抗力)</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- FP Canvas - clickable to expand -->
+    <div
+      class="panel-fp"
+      id="fpPanel"
+      style="
+        position: absolute;
+        bottom: 20px;
+        right: 20px;
+        width: 220px;
+        height: 120px;
+      "
+      onclick="toggleFP()"
+    >
+      <div
+        class="fp-wrap"
+        style="width: 100%; height: 100%; position: relative"
+      >
+        <canvas
+          id="fpCanvas"
+          style="width: 100%; height: 100%; display: block"
+        ></canvas>
+        <div
+          style="
+            position: absolute;
+            top: 6px;
+            left: 10px;
+            font-size: 8px;
+            color: rgba(88, 166, 255, 0.5);
+            letter-spacing: 0.1em;
+          "
+        >
+          PLANET_VIEW <span style="opacity: 0.6">(行星视角)</span>
+        </div>
+        <div
+          style="
+            position: absolute;
+            top: 6px;
+            right: 10px;
+            font-size: 8px;
+            color: rgba(88, 166, 255, 0.3);
+          "
+        >
+          ↗ EXPAND <span style="opacity: 0.6">(点击放大)</span>
+        </div>
+      </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+    <script src="main.js"></script>
+
+    <script>
+      // RIPPLE EFFECT  ·  material-style ink ripple on buttons
+      document.querySelectorAll(".btn-layered").forEach((btn) => {
+        btn.addEventListener("click", function (e) {
+          const r = document.createElement("span");
+          r.className = "ripple";
+          const rect = this.getBoundingClientRect();
+          const size = Math.max(rect.width, rect.height);
+          r.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - rect.left - size / 2}px;top:${e.clientY - rect.top - size / 2}px;`;
+          this.appendChild(r);
+          setTimeout(() => r.remove(), 500);
+        });
+      });
+
+      // SLIDER FILL  ·  CSS custom property drives the track fill colour
+      function updateSliderFill(slider) {
+        const min = +slider.min,
+          max = +slider.max,
+          val = +slider.value;
+        slider.style.setProperty(
+          "--val",
+          ((val - min) / (max - min)) * 100 + "%",
+        );
+      }
+      document.querySelectorAll('input[type="range"]').forEach((s) => {
+        updateSliderFill(s);
+        s.addEventListener("input", () => updateSliderFill(s));
+      });
+
+      // DEHYDRATION SLIDER  ·  sync label text to slider value
+      document
+        .getElementById("deSlider")
+        .addEventListener("input", function () {
+          document.getElementById("deVal").innerText = this.value + "%";
+        });
+
+      // CURSOR GLOW  ·  smooth eased tracking for the ambient light orb
+      const ml = document.getElementById("mouseLight");
+      let tx = innerWidth / 2,
+        ty = innerHeight / 2,
+        cx = tx,
+        cy = ty;
+      (function anim() {
+        cx += (tx - cx) * 0.05;
+        cy += (ty - cy) * 0.05;
+        ml.style.left = cx + "px";
+        ml.style.top = cy + "px";
+        requestAnimationFrame(anim);
+      })();
+      document.addEventListener("mousemove", (e) => {
+        tx = e.clientX;
+        ty = e.clientY;
+      });
+
+      // FP PANEL  ·  toggle between compact corner widget and centred overlay
+      let fpExpanded = false;
+      window.toggleFP = function () {
+        const fp = document.getElementById("fpPanel");
+        fpExpanded = !fpExpanded;
+        fp.style.transition = "all 0.4s cubic-bezier(0.16,1,0.3,1)";
+        if (fpExpanded) {
+          const w = Math.min(window.innerWidth * 0.33, window.innerWidth - 80);
+          const h = w * (120 / 220);
+          fp.style.position = "fixed";
+          fp.style.width = w + "px";
+          fp.style.height = h + "px";
+          fp.style.right = window.innerWidth / 2 - w / 2 + "px";
+          fp.style.bottom = window.innerHeight / 2 - h / 2 + "px";
+          fp.style.zIndex = "999";
+          const c = document.getElementById("fpCanvas");
+          c.width = Math.round(w * (window.devicePixelRatio || 2));
+          c.height = Math.round(h * (window.devicePixelRatio || 2));
+          if (typeof fpStars !== "undefined") fpStars = null;
+          fp.querySelector(".fp-wrap div:last-child").textContent =
+            "↙ COLLAPSE";
+        } else {
+          fp.style.position = "absolute";
+          fp.style.width = "220px";
+          fp.style.height = "120px";
+          fp.style.right = "20px";
+          fp.style.bottom = "20px";
+          fp.style.zIndex = "";
+          const c = document.getElementById("fpCanvas");
+          c.width = 440;
+          c.height = 240;
+          if (typeof fpStars !== "undefined") fpStars = null;
+          fp.querySelector(".fp-wrap div:last-child").textContent =
+            "↗ EXPAND";
+        }
+      };
+
+      // LOGOUT  ·  auto-save, clear session, redirect to login
+      window.goLogin = async () => {
+        if (typeof saveGame === "function") {
+          await saveGame();
+        }
+
+        localStorage.removeItem("threebody_session");
+        localStorage.removeItem("threebody_save");
+
+        document.body.classList.add("fade-out");
+        setTimeout(() => (window.location.href = "index.html"), 700);
+      };
+    </script>
+  </body>
+</html>
