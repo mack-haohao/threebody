@@ -920,27 +920,18 @@ function updateDir () {
 }
 
 window.applyPlanetEngine = function (dtSec) {
+  // Physics thrust is handled inside main.js physics loop directly.
+  // This function handles: population fuel consumption + exhaust particles.
   if (!TS.engineActive) return;
-  if (TS.branch !== 'SCIENCE') return;
+  if (!TS.specialFlags.has('orbital_nudge_unlock') &&
+      !TS.specialFlags.has('abyss_protocol_unlock')) return;
   const rate = TS.engineFuelRate;
   if (rate <= 0 || (TS.engineDir.x===0 && TS.engineDir.y===0)) return;
   if ((window.populationReal||0) <= 0) return;
 
-  // Consume population — write back to window AND local via sync in updateSystem
-  const consumed = rate * dtSec;
+  // Consume population
+  const consumed = rate * dtSec * 0.5;
   window.populationReal = Math.max(0, (window.populationReal||0) - consumed);
-
-  // Δv: use main.js dt scale (speed * 0.4) to stay consistent with physics
-  // rate is ppl/s, COEFF converts to force, M is planet mass
-  // We match main.js physics unit: dt_phys = speed*0.4 ≈ 0.4 at speed=1
-  // But we only have real dtSec here (~0.016s), so scale by YEAR_SECONDS
-  const COEFF = 0.18;   // tuned: visibly moves planet without being OP
-  const M = (window.planet?.mass) || 10;
-  const dv = (rate * COEFF / M) * dtSec;
-  if (window.planet) {
-    window.planet.vx += TS.engineDir.x * dv;
-    window.planet.vy += TS.engineDir.y * dv;
-  }
 
   // Exhaust particles
   if (Math.random() < 0.55 && window.planet) {
@@ -1644,7 +1635,8 @@ function _renderHud () {
     const ready = got && cd === 0;
 
     // ── Planet Engine special HUD card ──
-    const engOk = TS.branch === 'SCIENCE';
+    const engOk = TS.specialFlags.has('orbital_nudge_unlock') ||
+                  TS.specialFlags.has('abyss_protocol_unlock');
     if (nodeId === '__engine' || sp === 'abyss_protocol_unlock' || sp === 'orbital_nudge_unlock') {
       const rate = TS.engineFuelRate;
       html += `
@@ -2196,7 +2188,8 @@ function renderActive (el, branch) {
 
   // ── Planet Engine (SCIENCE only) ──────────────────────────────
   if (branch === 'SCIENCE') {
-    const engOk = TS.branch === 'SCIENCE';
+    const engOk = TS.specialFlags.has('orbital_nudge_unlock') ||
+                  TS.specialFlags.has('abyss_protocol_unlock');
     const rate  = TS.engineFuelRate;
     const COEFF = 0.0006;
     const M     = (window.planet?.mass) || 10;
@@ -2437,6 +2430,12 @@ window.updateEngSlider = function (s) {
 };
 
 window.toggleEngine = function () {
+  const engOk = TS.specialFlags.has('orbital_nudge_unlock') ||
+                TS.specialFlags.has('abyss_protocol_unlock');
+  if (!engOk && !TS.engineActive) {
+    toast('ENGINE LOCKED · 需解锁「轨道推进器阵列」(T10)', false, 3000);
+    return;
+  }
   TS.engineActive = !TS.engineActive;
   if (panelOpen && activeTab==='active') renderContent();
   _renderHud();
@@ -2518,6 +2517,38 @@ function getBEPct () {
 function toast (msg, ok, dur=2800) {
   window.showToast?.(msg, ok, dur);
 }
+
+// ================================================================
+// SAVE / LOAD INTERFACE
+// ================================================================
+window.getTechTreeSave = function () {
+  return {
+    branch:      TS.branch,
+    unlockedIds: [...TS.unlockedIds],
+    specialFlags:[...TS.specialFlags],
+    pinnedSkills:[...TS.pinnedSkills],
+    activeEffects: TS.activeEffects,
+    pendingEffects: TS.pendingEffects,
+    // intentionally NOT saving skillPoints — fresh start each game
+  };
+};
+
+window.applyTechTreeSave = function (data) {
+  if (!data) return;
+  if (data.branch)       TS.branch = data.branch;
+  if (data.unlockedIds)  TS.unlockedIds  = new Set(data.unlockedIds);
+  if (data.specialFlags) TS.specialFlags = new Set(data.specialFlags);
+  if (data.pinnedSkills) TS.pinnedSkills  = new Set(data.pinnedSkills);
+  if (data.activeEffects)  TS.activeEffects  = data.activeEffects;
+  if (data.pendingEffects) TS.pendingEffects = data.pendingEffects;
+  // Rebuild effects from restored state
+  rebuildEffects();
+  // Refresh UI
+  if (typeof uiRefresh === 'function') uiRefresh();
+  if (typeof _renderHud === 'function') _renderHud();
+  console.log('[TechTree] save restored · branch:', TS.branch,
+    '· unlocked:', TS.unlockedIds.size);
+};
 
 // ================================================================
 // MAIN LOOP HOOKS

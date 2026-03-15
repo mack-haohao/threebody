@@ -649,7 +649,19 @@ function loop() {
   });
   planet.vx += planet.ax * dt;
   planet.vy += planet.ay * dt;
-  // === END PHYSICS===
+  // Planet Engine thrust — requires orbital_nudge or abyss_protocol node unlocked
+  if (window.TS && window.TS.engineActive &&
+      (window.TS.specialFlags.has('orbital_nudge_unlock') ||
+       window.TS.specialFlags.has('abyss_protocol_unlock'))) {
+    const _eDir  = window.TS.engineDir;
+    const _eRate = window.TS.engineFuelRate;
+    if (_eRate > 0 && (_eDir.x !== 0 || _eDir.y !== 0) && populationReal > 0) {
+      const _eDv = (_eRate * 0.015 / planet.mass) * dt;
+      planet.vx += _eDir.x * _eDv;
+      planet.vy += _eDir.y * _eDv;
+    }
+  }
+  // === END PHYSICS==
 
   planet.x += planet.vx * dt;
   planet.y += planet.vy * dt;
@@ -978,7 +990,10 @@ function updateSystem() {
     }
     if (populationReal <= 0) {
       let cause = "CIVILIZATION EXTINCT · 文明消亡";
-      if (tempStress > 0.7) {
+      // Check engine blowback first — highest priority
+      if (window.TS && window.TS.engineActive && window.TS.engineFuelRate > 0) {
+        cause = "ENGINE BLOWBACK · 行星发动机反噬 · 燃料耗尽，文明化为推进剂";
+      } else if (tempStress > 0.7) {
         cause =
           planetTemp > 500
             ? "HEAT DEATH · " + Math.round(planetTemp) + "K · 高温灭绝"
@@ -1118,6 +1133,7 @@ function updateSystem() {
   window.currentEra     = currentEra;
   window.planet         = planet;
   window.suns           = suns;
+  window.speed          = speed;
   window.consecutiveChaosDuration = consecutiveChaosDuration;
   window.planetAtmosphere = planetAtmosphere;
   window.planetRadiation  = planetRadiation;
@@ -1461,6 +1477,7 @@ window.saveGame = async function () {
     yearEvents: yearEvents,
     undergroundCityBonus: undergroundCityBonus,
     consecutiveChaosDuration: consecutiveChaosDuration,
+    techTree: window.getTechTreeSave ? window.getTechTreeSave() : null,
   };
 
   // WRITE TO LOCALSTORAGE AS OFFLINE FALLBACK
@@ -1556,6 +1573,11 @@ function applySave(save) {
     undergroundCityBonus = save.undergroundCityBonus;
   if (save.consecutiveChaosDuration !== undefined)
     consecutiveChaosDuration = save.consecutiveChaosDuration;
+
+  // RESTORE TECH TREE (unlocks only, no skill points)
+  if (save.techTree && window.applyTechTreeSave) {
+    window.applyTechTreeSave(save.techTree);
+  }
 
   // SYNC UI CONTROLS TO LOADED STATE
   trailPoints = [];
