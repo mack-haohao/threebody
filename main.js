@@ -800,6 +800,8 @@ function loop() {
 
 // ================== SYSTEM UPDATE  PER-FRAME CIVILIZATION SIM==================
 function updateSystem() {
+  // Sync back any external modifications (e.g. planet engine fuel consumption)
+  if (window.populationReal !== undefined) populationReal = window.populationReal;
   const year = Math.floor(gameTime);
 
   // ── TEMPERATURE  FAST LAG TOWARD TARGET──
@@ -1109,6 +1111,16 @@ function updateSystem() {
     "sysStatus",
     currentEra === "STABLE" ? "NOMINAL (正常)" : "ALERT (警报)",
   );
+  // ── Expose state to window for tech tree engine ──
+  window.gameTime       = gameTime;
+  window.populationReal = populationReal;
+  window.civLevel       = civLevel;
+  window.currentEra     = currentEra;
+  window.planet         = planet;
+  window.suns           = suns;
+  window.consecutiveChaosDuration = consecutiveChaosDuration;
+  window.planetAtmosphere = planetAtmosphere;
+  window.planetRadiation  = planetRadiation;
 }
 
 function setEl(id, text, style) {

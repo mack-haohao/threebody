@@ -16,6 +16,9 @@
         z-index: 999 !important;
         transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1) !important;
       }
+      /* Placeholder to keep dock layout when fp is expanded */
+      #fpPanel.fp-expanded ~ * { }
+      #fpDock { position: absolute; bottom: 20px; right: 20px; }
       .panel-fp {
         cursor: pointer;
         transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
@@ -658,16 +661,26 @@
       </div>
     </div>
 
-    <!-- FP Canvas - clickable to expand -->
+    <!-- Pinned skill HUD — injected by tech_tree_engine, container pre-placed -->
+    <div id="ttPinnedHud" style="
+      position:absolute; bottom:20px; left:310px;
+      display:flex; flex-direction:column; gap:6px;
+      z-index:750; pointer-events:all; max-width:240px;">
+    </div>
+
+    <!-- FP + Tech Tree button dock — bottom right -->
+    <div id="fpDock" style="position:absolute;bottom:20px;right:20px;
+      display:flex;flex-direction:row;align-items:flex-end;gap:6px;">
+      <!-- #ttBtn injected here by tech_tree_engine.js buildButton() -->
+
+    <!-- FP Canvas -->
     <div
       class="panel-fp"
       id="fpPanel"
       style="
-        position: absolute;
-        bottom: 20px;
-        right: 20px;
         width: 220px;
         height: 120px;
+        flex-shrink: 0;
       "
       onclick="toggleFP()"
     >
@@ -704,9 +717,14 @@
         </div>
       </div>
     </div>
+    </div><!-- end fpDock -->
 
     <canvas id="gameCanvas"></canvas>
     <script src="main.js"></script>
+    <script src="tech_tree_data.js"></script>
+    <script src="tech_tree_data_ext.js"></script>
+    <script src="tech_tree_data_patch.js"></script>
+    <script src="tech_tree_engine.js"></script>
 
     <script>
       // RIPPLE EFFECT  ·  material-style ink ripple on buttons
@@ -762,40 +780,27 @@
         ty = e.clientY;
       });
 
-      // FP PANEL  ·  toggle between compact corner widget and centred overlay
+      // FP PANEL · toggle expand/collapse using the original class approach
       let fpExpanded = false;
       window.toggleFP = function () {
         const fp = document.getElementById("fpPanel");
         fpExpanded = !fpExpanded;
-        fp.style.transition = "all 0.4s cubic-bezier(0.16,1,0.3,1)";
         if (fpExpanded) {
+          fp.classList.add("fp-expanded");
+          const c = document.getElementById("fpCanvas");
           const w = Math.min(window.innerWidth * 0.33, window.innerWidth - 80);
           const h = w * (120 / 220);
-          fp.style.position = "fixed";
-          fp.style.width = w + "px";
-          fp.style.height = h + "px";
-          fp.style.right = window.innerWidth / 2 - w / 2 + "px";
-          fp.style.bottom = window.innerHeight / 2 - h / 2 + "px";
-          fp.style.zIndex = "999";
-          const c = document.getElementById("fpCanvas");
-          c.width = Math.round(w * (window.devicePixelRatio || 2));
+          c.width  = Math.round(w * (window.devicePixelRatio || 2));
           c.height = Math.round(h * (window.devicePixelRatio || 2));
           if (typeof fpStars !== "undefined") fpStars = null;
-          fp.querySelector(".fp-wrap div:last-child").textContent =
-            "↙ COLLAPSE";
+          fp.querySelector(".fp-wrap div:last-child").textContent = "↙ COLLAPSE";
         } else {
-          fp.style.position = "absolute";
-          fp.style.width = "220px";
-          fp.style.height = "120px";
-          fp.style.right = "20px";
-          fp.style.bottom = "20px";
-          fp.style.zIndex = "";
+          fp.classList.remove("fp-expanded");
           const c = document.getElementById("fpCanvas");
-          c.width = 440;
+          c.width  = 440;
           c.height = 240;
           if (typeof fpStars !== "undefined") fpStars = null;
-          fp.querySelector(".fp-wrap div:last-child").textContent =
-            "↗ EXPAND";
+          fp.querySelector(".fp-wrap div:last-child").textContent = "↗ EXPAND";
         }
       };
 
